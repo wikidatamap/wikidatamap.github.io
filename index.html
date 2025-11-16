@@ -315,6 +315,19 @@
             </div>
         </div>
 
+        <div class="controls" id="osm-auth-panel" style="display: none; background: rgba(46, 213, 115, 0.1); border: 2px solid #2ed573;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h4 style="margin: 0 0 5px 0; color: #2ed573;">✓ OSM Yetkilendirmesi Aktif</h4>
+                    <p style="margin: 0; font-size: 14px; color: #666;">OpenStreetMap'e otomatik tag ekleyebilirsiniz</p>
+                </div>
+                <button onclick="window.clearOSMAuth(); location.reload();"
+                        style="background: #e74c3c; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold;">
+                    🔓 Yetkilendirmeyi Temizle
+                </button>
+            </div>
+        </div>
+
         <div class="guide-section">
             <h3>📚 OpenStreetMap ve Wikidata Arasında Bağlantı Kurma Rehberi</h3>
             <p>OpenStreetMap'teki coğrafi veriler ile Wikidata'daki bilgileri birbirine bağlamak için iki yönlü bir süreç izlenir:</p>
@@ -496,6 +509,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="osm-linker.js"></script>
     <script>
         // İstanbul ilçeleri
         const istanbulDistricts = [
@@ -760,6 +774,21 @@ LIMIT 100`;
                             if (category === 'openstreetmap') {
                                 if (hasOsmData && osmUrl && osmId) {
                                     popupContent += `<p><strong>Durum:</strong> <span style="color: #2ed573;">✅ OSM verisi mevcut</span> - <a href="${osmUrl}" target="_blank" style="color: #006699; text-decoration: none; background: #e8f4fd; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em;">${osmId}</a></p>`;
+
+                                    // OSM'ye Wikidata tag'i ekleme butonu
+                                    const osmTypeClean = osmId.split('/')[0]; // way, node, relation
+                                    const osmIdClean = osmId.split('/')[1];
+                                    const buttonId = `osm-btn-${osmTypeClean}-${osmIdClean}-${qid}`.replace(/[^a-zA-Z0-9-]/g, '');
+                                    popupContent += `<div style="margin: 10px 0;">
+                                        <button
+                                            id="${buttonId}"
+                                            onclick="addWikidataToOSM('${osmTypeClean}', '${osmIdClean}', '${qid}', this)"
+                                            style="background: #7ebc6f; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13px; width: 100%;"
+                                            onmouseover="this.style.background='#6fac5f'"
+                                            onmouseout="this.style.background='#7ebc6f'">
+                                            🏷️ OSM'ye Wikidata Ekle
+                                        </button>
+                                    </div>`;
                                 } else {
                                     // OSM'de arama URL'i oluştur
                                     const osmSearchUrl = `https://www.openstreetmap.org/query?lat=${lat}&lon=${lng}#map=19/${lat}/${lng}`;
@@ -857,6 +886,25 @@ LIMIT 100`;
                 loadBtn.disabled = false;
                 loadBtn.textContent = '📍 Verileri Getir';
             }
+        }
+
+        // OSM Auth durumu kontrolü
+        function checkAndShowAuthStatus() {
+            if (window.checkOSMAuth && window.checkOSMAuth()) {
+                const panel = document.getElementById('osm-auth-panel');
+                if (panel) {
+                    panel.style.display = 'block';
+                }
+            }
+        }
+
+        // Sayfa yüklendiğinde auth durumunu kontrol et
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(checkAndShowAuthStatus, 500);
+            });
+        } else {
+            setTimeout(checkAndShowAuthStatus, 500);
         }
     </script>
 </body>
